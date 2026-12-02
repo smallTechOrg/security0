@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time: push API keys / UPI from a local .env into Secret Manager so the
+# One-time: push the router0 key / UPI from a local .env into Secret Manager so the
 # Cloud Run service (zero-vanguard) reads them via --set-secrets and they
 # survive every deploy. Re-run to rotate (adds a new secret version).
 #
@@ -8,14 +8,13 @@ set -euo pipefail
 
 PROJECT="${GCP_PROJECT:-ai-agent-boilerplate0}"
 ENV_FILE="${1:-.env}"
-RUNTIME_SA="${RUNTIME_SA:-870371939888-compute@developer.gserviceaccount.com}"
+RUNTIME_SA="${RUNTIME_SA:-vanguard-run@${PROJECT}.iam.gserviceaccount.com}"
 
 [[ -f "$ENV_FILE" ]] || { echo "env file not found: $ENV_FILE" >&2; exit 1; }
 # shellcheck disable=SC1090
 set -a; source "$ENV_FILE"; set +a
 
-OKEY="${AGENT_OPENAI_API_KEY:-${OPENAI_API_KEY:-}}"
-GKEY="${AGENT_GEMINI_API_KEY:-${GEMINI_API_KEY:-}}"
+RKEY="${ROUTER0_API_KEY:-}"
 UPI="${UPI_ID:-}"
 
 put() {  # name value
@@ -28,7 +27,6 @@ put() {  # name value
   echo "set $name"
 }
 
-put vanguard-openai-key "$OKEY"
-put vanguard-gemini-key "$GKEY"
+put vanguard-router0-api-key "$RKEY"
 put vanguard-upi-id     "$UPI"
 echo "Done. Secrets are referenced by scripts/deploy.sh via --set-secrets."

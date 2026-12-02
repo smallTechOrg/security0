@@ -6,10 +6,9 @@ from __future__ import annotations
 
 AVAILABLE = [
     {"id": "deterministic", "label": "Deterministic (no LLM, free)", "provider": "none", "model": ""},
-    {"id": "gemini", "label": "Gemini 2.5 Flash Lite (cheap testing)", "provider": "gemini", "model": "gemini-2.5-flash-lite"},
-    {"id": "gemini-flash", "label": "Gemini 2.5 Flash", "provider": "gemini", "model": "gemini-2.5-flash"},
-    {"id": "openai-mini", "label": "OpenAI GPT-4.1 mini (cheap)", "provider": "openai", "model": "gpt-4.1-mini"},
-    {"id": "openai", "label": "OpenAI GPT-5.6 frontier (best, demo)", "provider": "openai", "model": "gpt-5.6-terra"},
+    # Live modes call router0 (smallTech's OpenAI-compatible gateway) with a Claude model id.
+    {"id": "router0", "label": "Claude Haiku via router0 (cheap)", "provider": "router0", "model": "claude-haiku-5-5"},
+    {"id": "router0-sonnet", "label": "Claude Sonnet via router0", "provider": "router0", "model": "claude-sonnet-5-5"},
 ]
 
 _IDS = {a["id"]: a for a in AVAILABLE}

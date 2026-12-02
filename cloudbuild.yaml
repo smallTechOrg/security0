@@ -43,4 +43,8 @@ steps:
       - '--cpu=2'
       - '--timeout=300'
       - '--concurrency=40'
-      - '--set-env-vars=ENVIRONMENT=${_ENV},CORS_ORIGINS=*'
+      - '--service-account=vanguard-run@$PROJECT_ID.iam.gserviceaccount.com'
+      - '--set-env-vars=ENVIRONMENT=${_ENV},CORS_ORIGINS=*,ROUTER0_MODEL=claude-haiku-5-5'
+      # Mounts only the UPI id; add ROUTER0_API_KEY=vanguard-router0-api-key:latest once that secret has a version
+      # (scripts/deploy.sh does this automatically). Retired vendor keys are no longer mounted.
+      - '--set-secrets=UPI_ID=vanguard-upi-id:latest'

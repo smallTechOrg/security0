@@ -22,10 +22,20 @@ echo "==> Region  : $REGION"
 echo "==> Branch  : $BRANCH"
 echo "==> Service : $SERVICE ($ENV_TARGET)"
 
-# Non-secret runtime env. API keys/UPI live in Secret Manager (see --set-secrets
-# below) so they survive every deploy — set once with scripts/setup-secrets.sh.
-RUNTIME_ENV="ENVIRONMENT=$ENV_TARGET,CORS_ORIGINS=*,OPENAI_MODEL=gpt-5.6-terra,GEMINI_MODEL=gemini-2.5-flash"
-SECRETS="AGENT_OPENAI_API_KEY=vanguard-openai-key:latest,OPENAI_API_KEY=vanguard-openai-key:latest,AGENT_GEMINI_API_KEY=vanguard-gemini-key:latest,GEMINI_API_KEY=vanguard-gemini-key:latest,UPI_ID=vanguard-upi-id:latest"
+# Non-secret runtime env. LLM calls go only through router0 (OpenAI-compatible gateway).
+RUNTIME_ENV="ENVIRONMENT=$ENV_TARGET,CORS_ORIGINS=*,ROUTER0_MODEL=claude-haiku-5-5"
+
+# The service runs as vanguard-run (infra repo, product_zero_vanguard.tf). UPI id and router0 key live in Secret
+# Manager. --set-secrets replaces the whole set, so anything not listed (e.g. the retired OpenAI/Gemini keys) is no
+# longer mounted. vanguard-router0-api-key is mounted only once it has an enabled version; until then the agents
+# return their deterministic output.
+RUNTIME_SA="vanguard-run@${PROJECT}.iam.gserviceaccount.com"
+SECRETS="UPI_ID=vanguard-upi-id:latest"
+if [[ -n "$(gcloud secrets versions list vanguard-router0-api-key --project "$PROJECT" --filter=state=ENABLED --limit=1 --format='value(name)' 2>/dev/null || true)" ]]; then
+  SECRETS="${SECRETS},ROUTER0_API_KEY=vanguard-router0-api-key:latest"
+else
+  echo "==> No enabled version of vanguard-router0-api-key: live LLM agents stay off (deterministic output)."
+fi
 
 gcloud run deploy "$SERVICE" \
   --project "$PROJECT" \
@@ -37,6 +47,7 @@ gcloud run deploy "$SERVICE" \
   --cpu 2 \
   --timeout 300 \
   --concurrency 40 \
+  --service-account "$RUNTIME_SA" \
   --set-env-vars "$RUNTIME_ENV" \
   --set-secrets "$SECRETS" \
   --labels "app=zero-vanguard,env=$ENV_TARGET,branch=$(echo "$BRANCH" | tr '/_' '--' | tr -cd 'a-z0-9-')"
