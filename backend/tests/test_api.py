@@ -140,8 +140,8 @@ def test_billing_webhook_activates_subscription():
     logs=client.get('/api/admin/audit-log'); assert any(e['action']=='billing.webhook.received' for e in logs.json()['events'])
 
 def test_intelligence_model_selector_endpoints():
-    lst=client.get('/api/intelligence/models'); assert lst.status_code==200; assert any(m['id']=='gemini' for m in lst.json()['models'])
-    setm=client.post('/api/intelligence/models', json={'mode':'gemini'}); assert setm.status_code==200; assert setm.json()['current']=='gemini'
+    lst=client.get('/api/intelligence/models'); assert lst.status_code==200; assert any(m['id']=='router0' for m in lst.json()['models']); assert all(m['provider'] in ('none','router0') for m in lst.json()['models'])
+    setm=client.post('/api/intelligence/models', json={'mode':'router0'}); assert setm.status_code==200; assert setm.json()['current']=='router0'
     bad=client.post('/api/intelligence/models', json={'mode':'nope'}); assert bad.status_code==400
     client.post('/api/intelligence/models', json={'mode':'deterministic'})
 

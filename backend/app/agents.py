@@ -5,17 +5,21 @@ from __future__ import annotations
 
 
 def _provider_chain():
-    """Ordered list of live providers to try (selector choice first, then any other configured key)."""
+    """Live models to try: the selector's router0 choice first, then router0's default model.
+
+    Every LLM call goes through router0 (OpenAI-compatible gateway). Without ROUTER0_API_KEY the
+    chain is empty and each agent returns its deterministic output.
+    """
     from .intelligence_settings import get_mode, current_entry
     from .config import settings
+    if not settings.router0_key_present:
+        return []
     chain = []
     entry = current_entry()
-    if entry.get('provider') in ('gemini', 'openai'):
+    if entry.get('provider') == 'router0':
         chain.append((get_mode(), entry))
-    if settings.gemini_key_present and not any(e[1]['provider'] == 'gemini' for e in chain):
-        chain.append(('gemini', {'provider': 'gemini', 'model': settings.gemini_model}))
-    if settings.openai_key_present and not any(e[1]['provider'] == 'openai' for e in chain):
-        chain.append(('openai', {'provider': 'openai', 'model': settings.openai_model}))
+    if not any(e[1]['model'] == settings.router0_model for e in chain):
+        chain.append(('router0', {'provider': 'router0', 'model': settings.router0_model}))
     return chain
 
 

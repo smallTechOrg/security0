@@ -33,29 +33,18 @@ def deterministic_intelligence(report: dict, playbooks: list[models.Playbook]) -
 
 
 def live_intelligence(prompt: str, mode: str, entry: dict) -> dict | None:
-    """Call the selected live provider once (one call per deliverable). Returns None on any failure."""
+    """Call router0 once (one call per deliverable). Returns None without a router0 key or on any failure."""
     try:
-        if entry['provider'] == 'gemini':
-            if not settings.gemini_key_present:
-                return None
-            url = f'https://generativelanguage.googleapis.com/v1beta/models/{entry["model"]}:generateContent?key={settings.gemini_api_key or settings.agent_gemini_api_key}'
-            resp = httpx.post(url, json={'contents': [{'parts': [{'text': prompt}]}]}, timeout=30)
-            data = resp.json()
-            text = data['candidates'][0]['content']['parts'][0]['text']
-        elif entry['provider'] == 'openai':
-            if not settings.openai_key_present:
-                return None
-            url = f'{settings.openai_base_url}/chat/completions' if getattr(settings, 'openai_base_url', None) else 'https://api.openai.com/v1/chat/completions'
-            resp = httpx.post(
-                url,
-                headers={'Authorization': f'Bearer {settings.agent_openai_api_key or settings.openai_api_key}', 'Content-Type': 'application/json'},
-                json={'model': entry['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_completion_tokens': 800},
-                timeout=30,
-            )
-            data = resp.json()
-            text = data['choices'][0]['message']['content']
-        else:
+        if entry['provider'] != 'router0' or not settings.router0_key_present:
             return None
+        resp = httpx.post(
+            f"{settings.router0_base_url.rstrip('/')}/chat/completions",
+            headers={'Authorization': f'Bearer {settings.router0_api_key}', 'Content-Type': 'application/json'},
+            json={'model': entry['model'] or settings.router0_model, 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 800},
+            timeout=30,
+        )
+        resp.raise_for_status()
+        text = resp.json()['choices'][0]['message']['content']
         return {'mode': mode, 'summary': text.strip(), 'live': True}
     except Exception:
         return None
