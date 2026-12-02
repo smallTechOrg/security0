@@ -28,9 +28,20 @@ echo "==> Region  : $REGION"
 echo "==> Branch  : $BRANCH"
 echo "==> Target  : $ENV_TARGET ($SERVICE)"
 
-# Runtime env vars. Secrets (API keys) are set separately, once, via:
-#   gcloud run services update $SERVICE --update-secrets=... OR --set-env-vars in console.
-RUNTIME_ENV="ENVIRONMENT=$ENV_TARGET,CORS_ORIGINS=*"
+# Runtime env vars (no secrets here). LLM calls go only through router0.
+RUNTIME_ENV="ENVIRONMENT=$ENV_TARGET,CORS_ORIGINS=*,ROUTER0_MODEL=claude-haiku-5-5"
+
+# The service runs as vanguard-run (infra repo, product_zero_vanguard.tf). Secrets come from Secret Manager;
+# --set-secrets replaces the whole set, so anything not listed (e.g. retired vendor keys) is no longer mounted.
+# vanguard-router0-api-key is mounted only once it has an enabled version; until then live intelligence is off
+# and reports use the deterministic summary.
+RUNTIME_SA="vanguard-run@${PROJECT}.iam.gserviceaccount.com"
+SECRETS="UPI_ID=vanguard-upi-id:latest"
+if [[ -n "$(gcloud secrets versions list vanguard-router0-api-key --project "$PROJECT" --filter=state=ENABLED --limit=1 --format='value(name)' 2>/dev/null || true)" ]]; then
+  SECRETS="${SECRETS},ROUTER0_API_KEY=vanguard-router0-api-key:latest"
+else
+  echo "==> No enabled version of vanguard-router0-api-key: live LLM intelligence stays off."
+fi
 
 gcloud run deploy "$SERVICE" \
   --project "$PROJECT" \
@@ -42,7 +53,9 @@ gcloud run deploy "$SERVICE" \
   --cpu 2 \
   --timeout 300 \
   --concurrency 40 \
+  --service-account "$RUNTIME_SA" \
   --set-env-vars "$RUNTIME_ENV" \
+  --set-secrets "$SECRETS" \
   --labels "app=zero-vanguard,env=$ENV_TARGET,branch=$(echo "$BRANCH" | tr '/_' '--' | tr -cd 'a-z0-9-')"
 
 URL="$(gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" --format='value(status.url)')"

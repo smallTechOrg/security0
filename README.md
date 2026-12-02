@@ -6,7 +6,8 @@ AI-first security agency platform for authorized website/application audits. Pha
 
 ```bash
 cp .env.example .env
-# add AGENT_OPENAI_API_KEY; GEMINI_API_KEY or AGENT_GEMINI_API_KEY is accepted as fallback
+# optional: ROUTER0_API_KEY turns on live report intelligence through router0 (https://api.router0.smalltech.in/v1);
+# without it everything works with the deterministic summary
 make setup
 make backend
 make frontend
