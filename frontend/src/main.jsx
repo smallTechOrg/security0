@@ -43,8 +43,7 @@ function App(){
           <div className="title"><b>{nav.find(n=>n.id===view)?.label||'Console'}</b><p>Vanguard by Zer0 · enterprise web exposure control plane</p></div>
           <div className="spacer"/>
           <div className="health">
-            <span className="chip"><span className={'dot '+(health?.provider?.openai?'ok':'')}/>OpenAI {health?.provider?.openai?'ready':'off'}</span>
-            <span className="chip"><span className={'dot '+(health?.provider?.gemini?'ok':'')}/>Gemini {health?.provider?.gemini?'ready':'off'}</span>
+            <span className="chip"><span className={'dot '+(health?.provider?.router0?'ok':'')}/>LLM (router0) {health?.provider?.router0?'ready':'off'}</span>
           </div>
           <label className="modelpick">AI model<select value={intelMode} onChange={pickIntelMode}>{intelModels?.models?.map(m=><option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
         </div>

@@ -18,7 +18,7 @@ def get_db():
     try: yield db
     finally: db.close()
 @app.get('/health')
-def health(): return {'status':'ok' if db_health() else 'error','db':True,'provider':{'openai':settings.openai_key_present,'gemini':settings.gemini_key_present}}
+def health(): return {'status':'ok' if db_health() else 'error','db':True,'provider':{'router0':settings.router0_key_present}}
 
 def active_access_key(db:Session, key:str):
     key=(key or '').strip()
@@ -92,7 +92,7 @@ def execute(run_id:int, db:Session=Depends(get_db)):
 @app.get('/api/dashboard', response_model=schemas.DashboardOut)
 def dashboard(db:Session=Depends(get_db)):
     runs=db.query(models.AuditRun).order_by(models.AuditRun.id.desc()).limit(20).all(); findings=db.query(models.Finding).order_by(models.Finding.id.desc()).limit(50).all(); approvals=db.query(models.Approval).order_by(models.Approval.id.desc()).limit(20).all(); workspaces=db.query(models.Workspace).order_by(models.Workspace.id.desc()).limit(20).all()
-    return {'workspaces':[{'id':w.id,'name':w.name,'budget_usd':w.budget_usd} for w in workspaces], 'runs':[{'id':r.id,'workspace_id':r.workspace_id,'status':r.status,'stage':r.stage,'progress':r.progress,'cost_estimate_usd':r.cost_estimate_usd,'app_model':r.app_model} for r in runs], 'findings':[{'id':f.id,'run_id':f.run_id,'severity':f.severity,'title':f.title,'compliance':f.compliance} for f in findings], 'approvals':[{'id':a.id,'run_id':a.run_id,'action':a.action,'status':a.status,'reason':a.reason} for a in approvals], 'cost':{'estimated_total_usd':round(sum(r.cost_estimate_usd for r in runs),4),'budget_guardrails':True}, 'provider':{'openai':settings.openai_key_present,'gemini':settings.gemini_key_present}, 'commerce':{'free_audit_enabled':True,'detailed_scan_price_usd':49,'payment_mode':'stubbed_intent','admin_domain_approval_required':True}}
+    return {'workspaces':[{'id':w.id,'name':w.name,'budget_usd':w.budget_usd} for w in workspaces], 'runs':[{'id':r.id,'workspace_id':r.workspace_id,'status':r.status,'stage':r.stage,'progress':r.progress,'cost_estimate_usd':r.cost_estimate_usd,'app_model':r.app_model} for r in runs], 'findings':[{'id':f.id,'run_id':f.run_id,'severity':f.severity,'title':f.title,'compliance':f.compliance} for f in findings], 'approvals':[{'id':a.id,'run_id':a.run_id,'action':a.action,'status':a.status,'reason':a.reason} for a in approvals], 'cost':{'estimated_total_usd':round(sum(r.cost_estimate_usd for r in runs),4),'budget_guardrails':True}, 'provider':{'router0':settings.router0_key_present}, 'commerce':{'free_audit_enabled':True,'detailed_scan_price_usd':49,'payment_mode':'stubbed_intent','admin_domain_approval_required':True}}
 @app.get('/api/runs/{run_id}/report')
 def report(run_id:int, db:Session=Depends(get_db)):
     if not db.get(models.AuditRun,run_id): raise HTTPException(404,'run not found')
